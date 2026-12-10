@@ -1,0 +1,2 @@
+---
+gem: --env-shebang --no-document --with-openssl-dir=/opt/ruby-2.4/openssl --use-system-libraries

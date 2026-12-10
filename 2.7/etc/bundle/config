@@ -1,0 +1,7 @@
+---
+BUNDLE_BUILD__OPENSSL: "--with-openssl-dir=/opt/ruby-2.7/openssl"
+BUNDLE_BUILD__PG: "--with-openssl-dir=/opt/ruby-2.7/openssl"
+BUNDLE_BUILD__MYSQL2: "--with-openssl-dir=/opt/ruby-2.7/openssl"
+BUNDLE_BUILD__PUMA: "--with-openssl-dir=/opt/ruby-2.7/openssl"
+BUNDLE_BUILD__EVENTMACHINE: "--with-openssl-dir=/opt/ruby-2.7/openssl"
+BUNDLE_BUILD__NOKOGIRI: "--use-system-libraries"

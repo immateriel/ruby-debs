@@ -1,0 +1,23 @@
+name: Make Ruby .deb pkgs
+
+on:
+  push:
+    tags: ['*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # container: buildpack-deps:bookworm
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Construit les paquets .deb
+      - run: make
+
+      # Publie le paquet dans une Release GitHub
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        if: github.ref_type == 'tag'
+        with:
+          files: ./*.deb
