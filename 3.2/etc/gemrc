@@ -1,0 +1,2 @@
+---
+gem: --env-shebang --no-document --use-system-libraries

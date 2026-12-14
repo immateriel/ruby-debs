@@ -107,6 +107,43 @@ RUN fpm -s dir -t deb \
         /etc/gemrc \
         /etc/bundle/config
 
+# -------------------------
+FROM builder AS builder-3.2
+
+COPY --from=rust:slim-bookworm /usr/local/rustup /usr/local/rustup
+ENV PATH="/usr/local/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin:$PATH"
+
+# 8. Build Ruby 3.2 linked against the system OpenSSL
+RUN apt -y install uuid-dev libssl-dev libreadline-dev libyaml-dev build-essential
+RUN wget -O ruby-3.2.11.tar.xz https://cache.ruby-lang.org/pub/ruby/3.2/ruby-3.2.11.tar.xz \
+    && echo "c13aec0c206725d5d356acbae6e5fd8bffd92dc325aec14fd5dd7795d4b763d2  ruby-3.2.11.tar.xz" | sha256sum -c - \
+    && tar -xJf ruby-3.2.11.tar.xz \
+    && cd ruby-3.2.11 \
+    && ./configure --prefix=/opt/ruby-3.2 --disable-install-doc --enable-yjit \
+    && make -j"$(nproc)" \
+    && make install
+
+RUN /opt/ruby-3.2/bin/gem update -N --system && \
+    /opt/ruby-3.2/bin/gem install -N bundler
+
+COPY --chmod=755 ./3.2/*.sh /tmp/scripts/
+COPY ./3.2/etc/ /etc/
+
+RUN fpm -s dir -t deb \
+        -n ruby-3.2 \
+        -v 3.2.11 \
+        -a amd64 \
+        --description "Ruby 3.2.11 managed via update-alternatives" \
+        # libcrypt1, libgmp10, libc6, libedit2, libncurses6, libssl3, libtinfo6, libgdbm6
+        -d "zlib1g" -d "libffi8" -d "libyaml-0-2" -d "libreadline8" \
+        --config-files /etc/gemrc \
+        --config-files /etc/bundle/config \
+        --after-install /tmp/scripts/postinst.sh \
+        --before-remove /tmp/scripts/prerm.sh \
+        -p /out/ruby-3.2_3.2.11_amd64.deb \
+        /opt/ruby-3.2 \
+        /etc/gemrc \
+        /etc/bundle/config
 
 # -------------------------
 # Final export stage, gives *.deb in current directory
@@ -114,3 +151,4 @@ RUN fpm -s dir -t deb \
 FROM scratch AS artifact
 COPY --from=builder-2.4 /out/ruby-*.deb /
 COPY --from=builder-2.7 /out/ruby-*.deb /
+COPY --from=builder-3.2 /out/ruby-*.deb /
