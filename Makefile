@@ -2,8 +2,8 @@
 
 all: build
 
-build:
+build: clean
 	docker build --output type=local,dest=. ./
 
 clean:
-	rm *.deb
+	rm -f *.deb

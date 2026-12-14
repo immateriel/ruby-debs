@@ -1,4 +1,6 @@
-FROM debian:12-slim AS builder
+# syntax=docker/dockerfile:1
+
+FROM buildpack-deps:bookworm AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -27,7 +29,7 @@ RUN wget -O openssl-1.1.1w.tar.gz https://openssl.org/source/openssl-1.1.1w.tar.
     && echo "cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8  openssl-1.1.1w.tar.gz" | sha256sum -c - \
     && tar -xzf openssl-1.1.1w.tar.gz \
     && cd openssl-1.1.1w \
-    && ./config --prefix=/opt/ruby-2.4/openssl --openssldir=/opt/ruby-2.4/openssl shared zlib \
+    && ./config --prefix=/opt/openssl-1.1 --openssldir=/etc/ssl no-shared no-tests \
     && make -j"$(nproc)" \
     && make install_sw
 
@@ -35,6 +37,7 @@ ENV RUBY_CFLAGS=-DUSE_FFI_CLOSURE_ALLOC \
     optflags="-Wno-error=implicit-function-declaration" \
     CFLAGS="-Wno-error=implicit-function-declaration -fcommon"
 
+# -------------------------
 FROM builder AS builder-2.4
 
 # 3. Build Ruby 2.4 linked against the isolated OpenSSL 1.1.1w
@@ -42,7 +45,7 @@ RUN wget -O ruby-2.4.10.tar.gz https://cache.ruby-lang.org/pub/ruby/2.4/ruby-2.4
     && echo "93d06711795bfb76dbe7e765e82cdff3ddf9d82eff2a1f24dead9bb506eaf2d0  ruby-2.4.10.tar.gz" | sha256sum -c - \
     && tar -xzf ruby-2.4.10.tar.gz \
     && cd ruby-2.4.10 \
-    && ./configure --prefix=/opt/ruby-2.4 --with-openssl-dir=/opt/ruby-2.4/openssl --disable-install-doc \
+    && ./configure --prefix=/opt/ruby-2.4 --with-openssl-dir=/opt/openssl-1.1 --disable-install-doc \
     && make -j"$(nproc)" \
     && make install
 
@@ -71,16 +74,15 @@ RUN fpm -s dir -t deb \
         /etc/gemrc \
         /etc/bundle/config
 
+# -------------------------
 FROM builder AS builder-2.7
 
 # 7. Build Ruby 2.7 linked against the isolated OpenSSL 1.1.1w built before
-RUN cp -av /opt/ruby-2.4/openssl /opt/ruby-2.7/
-
 RUN wget -O ruby-2.7.8.tar.gz https://cache.ruby-lang.org/pub/ruby/2.7/ruby-2.7.8.tar.gz \
     && echo "c2dab63cbc8f2a05526108ad419efa63a67ed4074dbbcf9fc2b1ca664cb45ba0  ruby-2.7.8.tar.gz" | sha256sum -c - \
     && tar -xzf ruby-2.7.8.tar.gz \
     && cd ruby-2.7.8 \
-    && ./configure --prefix=/opt/ruby-2.7 --with-openssl-dir=/opt/ruby-2.7/openssl --disable-install-doc \
+    && ./configure --prefix=/opt/ruby-2.7 --with-openssl-dir=/opt/openssl-1.1 --disable-install-doc \
     && make -j"$(nproc)" \
     && make install
 
@@ -105,6 +107,8 @@ RUN fpm -s dir -t deb \
         /etc/gemrc \
         /etc/bundle/config
 
+
+# -------------------------
 # Final export stage, gives *.deb in current directory
 # > docker build --output type=local,dest=. ./
 FROM scratch AS artifact
