@@ -51,7 +51,7 @@ RUN wget -O ruby-2.4.10.tar.gz https://cache.ruby-lang.org/pub/ruby/2.4/ruby-2.4
 
 # 4. Copy Debian maintainer scripts
 COPY --chmod=755 ./2.4/*.sh /tmp/scripts/
-COPY ./2.4/etc/ /etc/
+COPY ./2.4/gemrc /opt/ruby-2.4/etc/gemrc
 
 # 5. Install last RubyGems and Bundler for 2.4
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
@@ -63,16 +63,18 @@ RUN fpm -s dir -t deb \
         -n ruby-2.4 \
         -v 2.4.10 \
         -a amd64 \
+        --license mit \
         --description "Ruby 2.4.10 with bundled OpenSSL 1.1.1w managed via update-alternatives" \
         -d "zlib1g" -d "libffi8" -d "libyaml-0-2" -d "libreadline8" \
-        --config-files /etc/gemrc \
-        --config-files /etc/bundle/config \
         --after-install /tmp/scripts/postinst.sh \
         --before-remove /tmp/scripts/prerm.sh \
+        --conflicts ruby \
+        --provides ruby \
+        --replaces ruby \
+        --url "https://github.com/immateriel/ruby-debs" \
+        --maintainer "<technique at immateriel dot fr>" \
         -p /out/ruby-2.4_2.4.10_amd64.deb \
-        /opt/ruby-2.4 \
-        /etc/gemrc \
-        /etc/bundle/config
+        /opt/ruby-2.4
 
 # -------------------------
 FROM builder AS builder-2.7
@@ -90,22 +92,24 @@ RUN /opt/ruby-2.7/bin/gem update -N --system 3.4.22 \
     && /opt/ruby-2.7/bin/gem install -N bundler -v 2.4.22
 
 COPY --chmod=755 ./2.7/*.sh /tmp/scripts/
-COPY ./2.7/etc/ /etc/
+COPY ./2.7/gemrc /opt/ruby-2.7/etc/gemrc
 
 RUN fpm -s dir -t deb \
         -n ruby-2.7 \
         -v 2.7.8 \
         -a amd64 \
+        --license mit \
         --description "Ruby 2.7.8 with bundled OpenSSL 1.1.1w managed via update-alternatives" \
         -d "zlib1g" -d "libffi8" -d "libyaml-0-2" -d "libreadline8" \
-        --config-files /etc/gemrc \
-        --config-files /etc/bundle/config \
         --after-install /tmp/scripts/postinst.sh \
         --before-remove /tmp/scripts/prerm.sh \
+        --conflicts ruby \
+        --provides ruby \
+        --replaces ruby \
+        --url "https://github.com/immateriel/ruby-debs" \
+        --maintainer "<technique at immateriel dot fr>" \
         -p /out/ruby-2.7_2.7.8_amd64.deb \
-        /opt/ruby-2.7 \
-        /etc/gemrc \
-        /etc/bundle/config
+        /opt/ruby-2.7
 
 # -------------------------
 FROM builder AS builder-3.2
@@ -127,23 +131,25 @@ RUN /opt/ruby-3.2/bin/gem update -N --system && \
     /opt/ruby-3.2/bin/gem install -N bundler
 
 COPY --chmod=755 ./3.2/*.sh /tmp/scripts/
-COPY ./3.2/etc/ /etc/
+COPY ./3.2/gemrc /opt/ruby-3.2/etc/gemrc
 
 RUN fpm -s dir -t deb \
         -n ruby-3.2 \
         -v 3.2.11 \
         -a amd64 \
+        --license mit \
         --description "Ruby 3.2.11 managed via update-alternatives" \
         # libcrypt1, libgmp10, libc6, libedit2, libncurses6, libssl3, libtinfo6, libgdbm6
         -d "zlib1g" -d "libffi8" -d "libyaml-0-2" -d "libreadline8" \
-        --config-files /etc/gemrc \
-        --config-files /etc/bundle/config \
         --after-install /tmp/scripts/postinst.sh \
         --before-remove /tmp/scripts/prerm.sh \
+        --conflicts ruby \
+        --provides ruby \
+        --replaces ruby \
+        --url "https://github.com/immateriel/ruby-debs" \
+        --maintainer "<technique at immateriel dot fr>" \
         -p /out/ruby-3.2_3.2.11_amd64.deb \
-        /opt/ruby-3.2 \
-        /etc/gemrc \
-        /etc/bundle/config
+        /opt/ruby-3.2
 
 # -------------------------
 # Final export stage, gives *.deb in current directory
